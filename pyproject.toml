@@ -16,7 +16,7 @@ dependencies = [
     'aiohttp[speedups]',
     'html5lib',                 # pd.read_html requires html5lib
 ]
-version = "0.28.0"
+version = "0.28.1.dev1"
 
 [tool.uv.sources]
 aiohutils = { workspace = true }
