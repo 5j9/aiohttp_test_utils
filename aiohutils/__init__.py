@@ -1,4 +1,4 @@
-__version__ = '0.29.1.dev1'
+__version__ = '0.30.0'
 from logging import getLogger
 
 logger = getLogger(__name__)
