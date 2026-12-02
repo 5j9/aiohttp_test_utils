@@ -4,7 +4,7 @@ from collections.abc import (
     Iterable as _Iterable,
     Sequence as _Sequence,
 )
-from typing import TypedDict as _TypedDict, Unpack
+from typing import Any as _Any, TypedDict as _TypedDict, Unpack as _Unpack
 
 from aiohttp import (
     BasicAuth as _BasicAuth,
@@ -21,7 +21,9 @@ from aiohttp import (
 )
 from aiohttp.client import (
     AbstractCookieJar as _AbstractCookieJar,
-    _RequestOptions,
+    Fingerprint as _Fingerprint,
+    SSLContext as _SSLContext,
+    UploadTracker as _UploadTracker,
 )
 from aiohttp.typedefs import (
     JSONBytesEncoder as _JSONBytesEncoder,
@@ -66,6 +68,39 @@ class ClientSessionKwargs(_TypedDict, total=False):
     ssl_shutdown_timeout: float | None
 
 
+class RequestOptions(_TypedDict, total=False):
+    params: dict[str, _Any]
+    data: _Any
+    json: _Any
+    cookies: _LooseCookies | None
+    headers: _LooseHeaders | None
+    skip_auto_headers: _Iterable[str] | None
+    auth: _BasicAuth | None
+    allow_redirects: bool
+    max_redirects: int
+    compress: str | bool | None
+    chunked: bool | None
+    expect100: bool
+    raise_for_status: (
+        None | bool | _Callable[[ClientResponse], _Awaitable[None]]
+    )
+    read_until_eof: bool
+    proxy: _StrOrURL | None
+    proxy_auth: _BasicAuth | None
+    timeout: 'ClientTimeout | None'
+    ssl: _SSLContext | bool | _Fingerprint
+    server_hostname: str | None
+    proxy_headers: _LooseHeaders | None
+    trace_request_ctx: object
+    read_bufsize: int | None
+    auto_decompress: bool | None
+    max_line_size: int | None
+    max_field_size: int | None
+    max_headers: int | None
+    middlewares: _Sequence[_ClientMiddlewareType] | None
+    upload_tracker: _UploadTracker | None
+
+
 _warned = set()
 
 
@@ -83,7 +118,7 @@ class SessionManager:
             ttl_dns_cache=60 * 60 * 24, resolver=ThreadedResolver()
         ),
         timeout: ClientTimeout | None = None,
-        **client_session_kwargs: Unpack[ClientSessionKwargs],
+        **client_session_kwargs: _Unpack[ClientSessionKwargs],
     ) -> None:
         self.connector = connector
         self.timeout = timeout
@@ -123,7 +158,7 @@ class SessionManager:
         url: str,
         *,
         retry: int = 3,
-        **kwargs: Unpack[_RequestOptions],
+        **kwargs: _Unpack[RequestOptions],
     ) -> ClientResponse:
         while True:
             try:

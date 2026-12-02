@@ -69,3 +69,8 @@ combine-as-imports = true
 addopts = ["--quiet", "--tb=short", "--report-chars=N"]
 truncation_limit_lines = 0
 truncation_limit_chars = 0
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
