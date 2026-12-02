@@ -1,17 +1,70 @@
-from collections.abc import Callable
-from typing import Unpack
-from warnings import deprecated
+from collections.abc import (
+    Awaitable as _Awaitable,
+    Callable as _Callable,
+    Iterable as _Iterable,
+    Sequence as _Sequence,
+)
+from typing import TypedDict as _TypedDict, Unpack
 
 from aiohttp import (
+    BasicAuth as _BasicAuth,
+    ClientMiddlewareType as _ClientMiddlewareType,
+    ClientRequest as _ClientRequest,
     ClientResponse,
     ClientSession,
     ClientTimeout,
+    ClientWebSocketResponse as _ClientWebSocketResponse,
+    HttpVersion as _HttpVersion,
     TCPConnector,
     ThreadedResolver,
+    TraceConfig as _TraceConfig,
 )
-from aiohttp.client import _RequestOptions
+from aiohttp.client import (
+    AbstractCookieJar as _AbstractCookieJar,
+    _RequestOptions,
+)
+from aiohttp.typedefs import (
+    JSONBytesEncoder as _JSONBytesEncoder,
+    JSONEncoder as _JSONEncoder,
+    LooseCookies as _LooseCookies,
+    LooseHeaders as _LooseHeaders,
+    StrOrURL as _StrOrURL,
+)
 
 from aiohutils import logger as _logger
+
+
+class ClientSessionKwargs(_TypedDict, total=False):
+    base_url: _StrOrURL | None
+    cookies: _LooseCookies | None
+    headers: _LooseHeaders | None
+    proxy: _StrOrURL | None
+    proxy_auth: _BasicAuth | None
+    skip_auto_headers: _Iterable[str] | None
+    auth: _BasicAuth | None
+    json_serialize: _JSONEncoder
+    json_serialize_bytes: _JSONBytesEncoder | None
+    request_class: type[_ClientRequest]
+    response_class: type[ClientResponse]
+    ws_response_class: type[_ClientWebSocketResponse]
+    version: _HttpVersion
+    cookie_jar: _AbstractCookieJar | None
+    connector_owner: bool
+    raise_for_status: bool | _Callable[[ClientResponse], _Awaitable[None]]
+    read_timeout: float
+    conn_timeout: float | None
+    auto_decompress: bool
+    trust_env: bool
+    requote_redirect_url: bool
+    trace_configs: list[_TraceConfig] | None
+    read_bufsize: int
+    max_line_size: int
+    max_field_size: int
+    max_headers: int
+    fallback_charset_resolver: _Callable[[ClientResponse, bytes], str]
+    middlewares: _Sequence[_ClientMiddlewareType]
+    ssl_shutdown_timeout: float | None
+
 
 _warned = set()
 
@@ -26,12 +79,12 @@ class SessionManager:
 
     def __init__(
         self,
-        connector: Callable[[], TCPConnector | None] = lambda: TCPConnector(
+        connector: _Callable[[], TCPConnector | None] = lambda: TCPConnector(
             ttl_dns_cache=60 * 60 * 24, resolver=ThreadedResolver()
         ),
-        timeout: ClientTimeout = ClientTimeout(total=60.0, sock_connect=30.0),
-        **client_session_kwargs,
-    ):
+        timeout: ClientTimeout | None = None,
+        **client_session_kwargs: Unpack[ClientSessionKwargs],
+    ) -> None:
         self.connector = connector
         self.timeout = timeout
         self.client_session_kwargs = client_session_kwargs
@@ -49,13 +102,13 @@ class SessionManager:
         )
         return session
 
-    async def aclose(self):
+    async def aclose(self) -> None:
         session = self._session
         if session is not None:
             await session.close()
 
     @staticmethod
-    def _check_response(response: ClientResponse):
+    def _check_response(response: ClientResponse) -> None:
         response.raise_for_status()
         if not (hist := response.history):
             return
@@ -68,13 +121,13 @@ class SessionManager:
         self,
         method: str,
         url: str,
-        *args,
+        *,
         retry: int = 3,
         **kwargs: Unpack[_RequestOptions],
     ) -> ClientResponse:
         while True:
             try:
-                resp = await self.session.request(method, url, *args, **kwargs)
+                resp = await self.session.request(method, url, **kwargs)
                 self._check_response(resp)
                 return resp
             except OSError:
@@ -82,7 +135,3 @@ class SessionManager:
                 if retry >= 0:
                     continue
                 raise
-
-    @deprecated('use self.request("get", ...) instead')
-    async def get(self, *args, retry=3, **kwargs) -> ClientResponse:
-        return await self.request('get', *args, retry=retry - 1, **kwargs)
