@@ -22,6 +22,7 @@ from aiohttp import (
 from aiohttp.client import (
     AbstractCookieJar as _AbstractCookieJar,
     Fingerprint as _Fingerprint,
+    Query as _Query,
     SSLContext as _SSLContext,
     UploadTracker as _UploadTracker,
 )
@@ -69,7 +70,7 @@ class ClientSessionKwargs(_TypedDict, total=False):
 
 
 class RequestOptions(_TypedDict, total=False):
-    params: dict[str, _Any]
+    params: _Query
     data: _Any
     json: _Any
     cookies: _LooseCookies | None
