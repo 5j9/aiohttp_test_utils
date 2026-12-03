@@ -7,15 +7,17 @@ from aiohutils import session
 
 
 def test_request_options() -> None:
-    actual = session.RequestOptions.__annotations__
-    expected = _RequestOptions.__annotations__
+    actual = session.RequestOptions.__annotations__.copy()
+    expected = _RequestOptions.__annotations__.copy()
 
+    # aiohttp includes its internal _SENTINEL type in the timeout annotation,
+    # while aiohutils intentionally exposes only ClientTimeout | None.
     assert actual.keys() == expected.keys()
 
-    assert (
-        actual['params'] == 'dict[str, _Any]'
-        or actual['params'] == dict[str, session._Any]
-    )
+    actual.pop('timeout')
+    expected.pop('timeout')
+
+    assert actual == expected
 
 
 def test_client_session_kwargs() -> None:
