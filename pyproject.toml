@@ -45,6 +45,7 @@ format.quote-style = 'single'
 [tool.ruff.lint]
 extend-select = ["ANN"]
 ignore = [
+    'B008', # function-call-in-default-argument
     'B023', # function-uses-loop-variable
     'BLE001', # blind-except
     'DTZ', # flake8-datetimez

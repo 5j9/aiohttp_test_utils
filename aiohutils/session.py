@@ -118,7 +118,12 @@ class SessionManager:
         connector: _Callable[[], TCPConnector | None] = lambda: TCPConnector(
             ttl_dns_cache=60 * 60 * 24, resolver=ThreadedResolver()
         ),
-        timeout: ClientTimeout | None = None,
+        timeout: ClientTimeout | None = ClientTimeout(
+            total=60,
+            connect=30,
+            sock_read=20,
+            sock_connect=15,
+        ),
         **client_session_kwargs: _Unpack[ClientSessionKwargs],
     ) -> None:
         self.connector = connector
